@@ -1,5 +1,6 @@
 
-"""Reforça a proteção das tabelas da aplicação em PostgreSQL."""
+
+"""Reforça as permissões das tabelas da aplicação."""
 
 from alembic import op
 
@@ -31,32 +32,42 @@ def upgrade():
     if op.get_context().dialect.name != "postgresql":
         return
 
-    connection = op.get_bind()
-
-    roles = {
-        row[0]
-        for row in connection.exec_driver_sql(
-            "SELECT rolname FROM pg_roles "
-            "WHERE rolname IN ('anon', 'authenticated')"
-        )
-    }
-
     for table in TABLES:
         op.execute(
-            f'ALTER TABLE public."{table}" '
+            f'ALTER TABLE "{table}" '
             'ENABLE ROW LEVEL SECURITY'
         )
 
         op.execute(
             f'REVOKE ALL PRIVILEGES ON TABLE '
-            f'public."{table}" FROM PUBLIC'
+            f'"{table}" FROM PUBLIC'
         )
 
-        for role in sorted(roles):
-            op.execute(
-                f'REVOKE ALL PRIVILEGES ON TABLE '
-                f'public."{table}" FROM "{role}"'
-            )
+        op.execute(
+            f"""
+            DO $security$
+            DECLARE
+                role_name text;
+            BEGIN
+                FOR role_name IN
+                    SELECT rolname
+                    FROM pg_catalog.pg_roles
+                    WHERE rolname IN (
+                        'anon',
+                        'authenticated'
+                    )
+                LOOP
+                    EXECUTE format(
+                        'REVOKE ALL PRIVILEGES '
+                        'ON TABLE %I FROM %I',
+                        '{table}',
+                        role_name
+                    );
+                END LOOP;
+            END;
+            $security$;
+            """
+        )
 
 
 def downgrade():
