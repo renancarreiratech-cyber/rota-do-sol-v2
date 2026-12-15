@@ -1,0 +1,54 @@
+
+name: Testes de seguranca
+
+on:
+  push:
+    branches:
+      - erica/recuperacao-autenticacao-producao
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  security-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: rota_do_sol_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      APP_ENV: development
+      AUTH_PROVIDER: local
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:test_password@localhost:5432/rota_do_sol_test
+
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: pip install -r backend/requirements.txt
+
+      - name: Executar testes
+        run: |
+          python -m pytest backend/tests/test_operational_schema.py backend/tests/test_auth_operational.py -v -rs
