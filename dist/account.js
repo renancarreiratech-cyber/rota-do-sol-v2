@@ -668,6 +668,121 @@ $('#commercialRequestButton').addEventListener(
     }
 );
 
+// --- Gestão do Estabelecimento (Comerciante Aprovado) ---
+const STORE_STATUS_LABELS = {
+  draft: 'Rascunho',
+  pending: 'Em revisão',
+  approved: 'Publicado',
+  rejected: 'Ajustes necessários',
+};
+a
+function setStoreFeedback(message, isError = false) {
+  const el = document.getElementById('store-feedback');
+  if (!el) return;
+  el.textContent = message || '';
+  el.classList.toggle('is-error', Boolean(isError));
+  el.classList.toggle('is-success', Boolean(message && !isError));
+}
+
+function populateStoreForm(est) {
+  const badge = document.getElementById('store-status-badge');
+  if (!est) {
+    if (badge) badge.textContent = 'Não cadastrado';
+    return;
+  }
+  if (badge) {
+    badge.textContent = STORE_STATUS_LABELS[est.status] || est.status;
+  }
+  document.getElementById('store-name').value = est.name || '';
+  document.getElementById('store-category').value = est.category || '';
+  document.getElementById('store-phone').value = est.phone || '';
+  document.getElementById('store-hours').value = est.opening_hours || '';
+  document.getElementById('store-address').value = est.address || '';
+  document.getElementById('store-description').value = est.description || '';
+}
+
+async function initMerchantStoreSection(mePayload) {
+  const card = document.getElementById('merchant-store-card');
+  if (!card) return;
+
+  const hasAccess = Boolean(
+    mePayload?.permissions?.commercial_access ??
+    mePayload?.user?.merchant_request_status === 'approved' ??
+    mePayload?.merchant_request_status === 'approved'
+  );
+  card.classList.toggle('hidden', !hasAccess);
+  if (!hasAccess) return;
+
+  try {
+    const res = await fetch('/api/me/establishment', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      populateStoreForm(data.establishment);
+    }
+  } catch (err) {
+    setStoreFeedback('Não foi possível carregar os dados do estabelecimento.', true);
+  }
+
+  const form = document.getElementById('merchant-store-form');
+  const draftBtn = document.getElementById('btn-save-store-draft');
+
+  async function submitStore(targetStatus) {
+    setStoreFeedback('');
+    const payload = {
+      name: document.getElementById('store-name').value.trim(),
+      category: document.getElementById('store-category').value,
+      phone: document.getElementById('store-phone').value.trim(),
+      opening_hours: document.getElementById('store-hours').value.trim(),
+      address: document.getElementById('store-address').value.trim(),
+      description: document.getElementById('store-description').value.trim(),
+      status: targetStatus,
+    };
+
+    if (!payload.name || !payload.category) {
+      setStoreFeedback('Preencha o nome e a categoria do estabelecimento.', true);
+      return;
+    }
+
+    try {
+      const csrfToken = window.RotaAuth?.getCsrfToken ? await window.RotaAuth.getCsrfToken() : '';
+      const res = await fetch('/api/me/establishment', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStoreFeedback(data.detail || 'Erro ao salvar o estabelecimento.', true);
+        return;
+      }
+      populateStoreForm(data.establishment);
+      setStoreFeedback(
+        targetStatus === 'draft'
+          ? 'Rascunho salvo com sucesso.'
+          : 'Dados enviados para revisão com sucesso!'
+      );
+    } catch (err) {
+      setStoreFeedback('Falha de comunicação ao salvar o estabelecimento.', true);
+    }
+  }
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitStore('pending');
+  });
+
+  draftBtn?.addEventListener('click', () => {
+    submitStore('draft');
+  });
+}
 
 /* NAVEGACAO ENTRE LOGIN E CADASTRO */
 
@@ -729,6 +844,8 @@ async function initialize() {
             showProfile(session.user);
 
             await loadAccountData();
+
+            await initMerchantStoreSection(session);
 
         } else {
 

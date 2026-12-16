@@ -20,6 +20,7 @@ from .profile_routes import (
     PATHS as PROFILE_PATHS,
 )
 
+from .merchant_routes import router as merchant_router
 
 app = FastAPI(
     title='Rota do Sol',
@@ -31,7 +32,7 @@ app = FastAPI(
 
 app.include_router(auth_router)
 app.include_router(profile_router)
-
+app.include_router(merchant_router)
 
 # Endpoints autorizados pelo middleware.
 

@@ -513,6 +513,65 @@
 
             </section>
 
+            <section id="merchant-store-card" class="account-card hidden" aria-labelledby="merchant-store-title">
+                <div class="account-card-header">
+                    <div>
+                        <h2 id="merchant-store-title">Meu Estabelecimento</h2>
+                        <p class="account-muted">Cadastre ou atualize os dados da sua loja para exibição no guia Rota do Sol.</p>
+                    </div>
+                    <span id="store-status-badge" class="status-badge">Não cadastrado</span>
+                </div>
+
+                <form id="merchant-store-form" class="account-form" novalidate>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="store-name">Nome do estabelecimento *</label>
+                            <input id="store-name" name="name" type="text" maxlength="140" required placeholder="Ex.: Padaria Costa do Sol" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="store-category">Categoria *</label>
+                            <select id="store-category" name="category" required>
+                                <option value="">Selecione...</option>
+                                <option value="restaurant">Gastronomia / Restaurante / Café</option>
+                                <option value="lodging">Hospedagem / Pousada</option>
+                                <option value="attraction">Atrativo / Passeio</option>
+                                <option value="service">Comércio / Serviço Local</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="store-phone">Telefone / WhatsApp</label>
+                            <input id="store-phone" name="phone" type="text" maxlength="40" placeholder="(22) 99999-9999" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="store-hours">Horário de funcionamento</label>
+                            <input id="store-hours" name="opening_hours" type="text" maxlength="180" placeholder="Seg a Sáb, 08h às 19h" />
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="store-address">Endereço completo</label>
+                        <input id="store-address" name="address" type="text" maxlength="240" placeholder="Rua, número, bairro - Saquarema/RJ" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="store-description">Descrição do estabelecimento</label>
+                        <textarea id="store-description" name="description" rows="4" maxlength="2000" placeholder="Conte o que sua loja oferece aos moradores e visitantes..."></textarea>
+                    </div>
+
+                    <p id="store-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+
+                    <div class="account-actions">
+                        <button type="button" id="btn-save-store-draft" class="btn-secondary">Salvar rascunho</button>
+                        <button type="submit" id="btn-submit-store" class="btn-primary">Salvar e enviar para revisão</button>
+                    </div>
+                </form>
+            </section>
+
             <!-- NAVEGAÇÃO DA CONTA -->
 
             <div class="account-actions">
