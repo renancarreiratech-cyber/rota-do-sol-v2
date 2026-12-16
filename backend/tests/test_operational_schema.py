@@ -72,7 +72,7 @@ def test_postgresql_types_and_constraints_compile():
 @pytest.mark.postgresql
 def test_migration_matches_models_and_preserves_old_schema(pg):
     with pg.connect() as c:
-        assert c.execute(sa.text('SELECT version_num FROM alembic_version')).scalar()=='0004'
+        assert c.execute(sa.text('SELECT version_num FROM alembic_version')).scalar()=='0005'
         assert c.execute(sa.text('SELECT name FROM contents WHERE id=77')).scalar()=='Preservado'
         assert not compare_metadata(MigrationContext.configure(c),Base.metadata)
         assert all(t in sa.inspect(c).get_table_names() for t in TABLES)
@@ -133,3 +133,28 @@ def test_conditional_version_and_reopen_connection(pg):
     with pg.begin() as c:
         assert c.execute(t.update().where(t.c.id=='persist-fixture',t.c.role_version==1).values(role_version=3)).rowcount==0
         assert c.execute(sa.select(t.c.role_version).where(t.c.id=='persist-fixture')).scalar()==2
+
+
+
+@pytest.mark.postgresql
+def test_database_security_permissions(pg):
+    with pg.connect() as c:
+        tables = c.execute(sa.text("""
+            SELECT tablename, rowsecurity
+            FROM pg_catalog.pg_tables
+            WHERE schemaname = current_schema()
+        """)).mappings().all()
+
+        assert len(tables) == 15
+        assert all(t["rowsecurity"] for t in tables)
+
+        grants = c.execute(sa.text("""
+            SELECT table_name, grantee, privilege_type
+            FROM information_schema.table_privileges
+            WHERE table_schema = current_schema()
+              AND grantee IN (
+                  'PUBLIC', 'anon', 'authenticated'
+              )
+        """)).all()
+
+        assert not grants, grants
